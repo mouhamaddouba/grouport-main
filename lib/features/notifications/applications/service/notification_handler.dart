@@ -1,12 +1,16 @@
 import 'dart:convert';
 
+import 'package:easy_localization/easy_localization.dart' as locale;
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:grouport/core/constants/const_api_url.dart';
 import 'package:grouport/core/constants/const_controller_tags.dart';
+import 'package:grouport/core/constants/const_localization_keys.dart';
+import 'package:grouport/core/motion/soft_sheet.dart';
 import 'package:grouport/core/services/handle_run_time_errors.dart';
+import 'package:grouport/core/utilities/user_controller.dart';
+import 'package:grouport/core/widgets/app_toast.dart';
 import 'package:grouport/core/widgets/dialog/show_acceptable_dialog.dart';
 import 'package:grouport/features/customer_drive/presentation/widget/drive_request_view.dart';
 import 'package:grouport/features/driver_trip/application/control/driver_trip_controller.dart';
@@ -20,66 +24,93 @@ class NotificationsHandler {
     bool notificationPressed = false,
     bool isInitial = false,
   }) async {
+    await handleData(message.data.map((key, value) => MapEntry(key, '$value')));
+  }
+
+  /// Handles one push message; [data] has the same keys whether it came from
+  /// Firebase or from a demo server.
+  Future<void> handleData(Map<String, String> data) async {
     try {
-      if (kDebugMode) {
-        print('firebase notification');
-        print(message.data);
-        print(jsonEncode(message.data));
-      }
-      if (message.data['customer_request'] != null) {
+      if (kDebugMode) debugPrint('notification: ${jsonEncode(data)}');
+
+      if (data['customer_request'] != null) {
+        _onCustomerRequest(data['customer_request']!);
+      } else if (data['drop_user_phone'] != null) {
         if (Get.isRegistered<DriverTripController>(
-            tag: ControllerTags.driverTripControllerTag)) {
-          AppliedUserModel newUser = AppliedUserModel.fromJson(
-            jsonDecode(message.data['customer_request']),
+          tag: ControllerTags.driverTripControllerTag,
+        )) {
+          final DriverTripController driverTripController = Get.find(
+            tag: ControllerTags.driverTripControllerTag,
           );
-          showAcceptAbleDialog(
-            message: 'Confirm User: ${newUser.name},phone: ${newUser.phone}',
-            agreeFunction: () {
-              ApiRequestsRepository apiRequestsRepository =
-                  ApiRequestsRepository();
-              apiRequestsRepository.postRequest(
-                apiPath: ApiUrls.sendConfirmToCustomerLink,
-                hasListResponse: true,
-                requestBody: {
-                  'tripVsTripRequestId': newUser.tripVsTripRequest,
-                },
-              );
-              final DriverTripController driverTripController =
-                  Get.find(tag: ControllerTags.driverTripControllerTag);
-              driverTripController.applyNewUser(newUser);
-            },
-          );
-        }
-      } else if (message.data['drop_user_phone'] != null) {
-        if (Get.isRegistered<DriverTripController>(
-            tag: ControllerTags.driverTripControllerTag)) {
-          final DriverTripController driverTripController =
-              Get.find(tag: ControllerTags.driverTripControllerTag);
           driverTripController.removeUserFromTrip(
-            userPhoneNumber: message.data['drop_user_id'],
+            userPhoneNumber: data['drop_user_phone']!,
           );
         }
-      } else if (message.data['confirm_result'] != null) {
-        if (message.data['confirm_result'] == 0) {
-          Get.until((route) => route.settings.name == '/HomeScreen');
-        } else {
-          Get.until((route) => route.settings.name == '/HomeScreen');
-          showModalBottomSheet(
-            context: Get.context!,
-            backgroundColor: Colors.transparent,
-            builder: (context) {
-              return DriveRequestView(
-                tripId: message.data['trip_id'],
-                driverDetails: AppliedUserModel.fromJson(
-                  jsonDecode(message.data['driver']),
-                ),
-              );
+      } else if (data['rating_result'] != null) {
+        final rating = jsonDecode(data['rating_result']!) as Map;
+        showAppToast(
+          locale.tr(
+            AppLocales.driveStatus,
+            namedArgs: {
+              'stars': '${rating['stars']}',
+              'points': '${rating['points']}',
+              'passenger': '${rating['passenger']}',
             },
+          ),
+          title: locale.tr(AppLocales.congrats),
+          kind: ToastKind.reward,
+        );
+        if (Get.isRegistered<UserController>(
+          tag: ControllerTags.userControllerTag,
+        )) {
+          final UserController userController = Get.find(
+            tag: ControllerTags.userControllerTag,
+          );
+          userController.refreshUserInfo();
+        }
+      } else if (data['confirm_result'] != null) {
+        Get.until((route) => route.settings.name == '/HomeScreen');
+        if (data['confirm_result'] == '0') {
+          showAppToast(locale.tr(AppLocales.driverDeclined));
+        } else {
+          final driver = AppliedUserModel.fromJson(jsonDecode(data['driver']!));
+          showSoftSheet(
+            isDismissible: false,
+            enableDrag: false,
+            builder: (context) => DriveRequestView(
+              tripId: int.parse(data['trip_id']!),
+              driverDetails: driver,
+            ),
           );
         }
       }
     } catch (error) {
       handleRuntimeExceptions(error);
     }
+  }
+
+  void _onCustomerRequest(String payload) {
+    if (!Get.isRegistered<DriverTripController>(
+      tag: ControllerTags.driverTripControllerTag,
+    )) {
+      return;
+    }
+    final AppliedUserModel newUser = AppliedUserModel.fromJson(
+      jsonDecode(payload),
+    );
+    showAcceptAbleDialog(
+      user: newUser,
+      agreeFunction: () {
+        ApiRequestsRepository().postRequest(
+          apiPath: ApiUrls.sendConfirmToCustomerLink,
+          hasListResponse: true,
+          requestBody: {'tripVsTripRequestId': newUser.tripVsTripRequest},
+        );
+        final DriverTripController driverTripController = Get.find(
+          tag: ControllerTags.driverTripControllerTag,
+        );
+        driverTripController.applyNewUser(newUser);
+      },
+    );
   }
 }

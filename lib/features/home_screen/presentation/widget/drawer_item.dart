@@ -1,30 +1,56 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/svg.dart';
+import 'package:easy_localization/easy_localization.dart' as locale;
+import 'package:grouport/core/motion/pressable.dart';
+import 'package:grouport/core/theme/app_palette.dart';
+import 'package:grouport/core/ui.dart';
 
 class DrawerItem extends StatelessWidget {
   const DrawerItem({
     super.key,
     required this.title,
-    required this.iconPath,
+    required this.icon,
     required this.onTap,
+    this.color,
   });
   final String title;
-  final String iconPath;
+  final IconData icon;
   final VoidCallback onTap;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    final p = context.palette;
+    final c = color ?? p.ink;
+    return Pressable(
       onTap: onTap,
+      pressedScale: 0.97,
       child: Padding(
-        padding: EdgeInsets.symmetric(vertical: 16.h, horizontal: 16.w),
-        child: Row(
-          children: [
-            SvgPicture.asset(iconPath),
-            Padding(padding: EdgeInsets.only(right: 10.w)),
-            Text(title),
-          ],
+        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+          decoration: BoxDecoration(
+            color: color == null
+                ? Colors.transparent
+                : c.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: color == null ? p.surface : Colors.transparent,
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Icon(icon, size: 20, color: color ?? p.inkSoft),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                locale.tr(title),
+                style: context.text.titleSmall?.copyWith(color: c),
+              ),
+            ],
+          ),
         ),
       ),
     );

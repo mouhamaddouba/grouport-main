@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
-import 'package:grouport/core/constants/const_colors.dart';
+import 'package:grouport/core/ui.dart';
+import 'package:grouport/core/widgets/general_back_button.dart';
 import 'package:grouport/features/map/application/control/map_controller.dart';
 
 class MapScreenFooter extends StatelessWidget {
@@ -8,15 +8,10 @@ class MapScreenFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.end,
-      children: [
-        FloatingActionButton(
-          onPressed: () => mapController.getUserLocation(),
-          backgroundColor: ColorsManager.blue50,
-          child: const Icon(Icons.my_location_sharp, color: Colors.black),
-        ),
-      ],
+    return RoundIconButton(
+      icon: Icons.near_me_rounded,
+      size: 50,
+      onTap: () => mapController.getUserLocation(),
     );
   }
 }

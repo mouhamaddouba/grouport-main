@@ -1,169 +1,157 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:get/get.dart';
 import 'package:easy_localization/easy_localization.dart' as locale;
-import 'package:grouport/core/constants/const_colors.dart';
+import 'package:get/get.dart';
+import 'package:grouport/core/constants/const_localization_keys.dart';
+import 'package:grouport/core/motion/motion_kit.dart';
+import 'package:grouport/core/theme/app_palette.dart';
+import 'package:grouport/core/ui.dart';
+import 'package:grouport/core/widgets/general_app_actions_button.dart';
+import 'package:grouport/core/widgets/lane.dart';
+import 'package:grouport/core/widgets/user_avatar.dart';
+import 'package:grouport/features/driver_trip/data/model/applied_user_model.dart';
 
-showAcceptAbleDialog({
-  required String message,
-  required Function agreeFunction,
-  Function? onCancel,
-  String? subtitle,
-  String? cancelMessage,
-  String? acceptMessage,
-  Widget? optionalWidget,
-  bool canBePopped = true,
-  bool closeOnAccept = true,
-  bool hideImage = false,
-  BuildContext? context,
-  String? image,
+import 'soft_dialog.dart';
+
+/// Asks the driver to take a passenger who wants to join the trip.
+Future<dynamic> showAcceptAbleDialog({
+  required AppliedUserModel user,
+  required VoidCallback agreeFunction,
+  VoidCallback? declineFunction,
 }) {
-  return Get.generalDialog(
-    barrierLabel: locale.tr('cancel'),
-    barrierDismissible: canBePopped,
-    pageBuilder: (context, animation, secondaryAnimation) {
-      onPressCancel() {
-        if (closeOnAccept) {
-          Get.back();
-        }
-        if (onCancel != null) {
-          onCancel();
-        }
-      }
-
-      void onPressAccept() {
-        if (closeOnAccept) {
-          Get.back();
-        }
+  return showSoftDialog(
+    _IncomingPassenger(
+      user: user,
+      onAccept: () {
+        Get.back();
         agreeFunction();
-      }
-
-      Widget dialogContent() {
-        return AcceptableDialog(
-          message: message,
-          subtitle: subtitle,
-          context: context,
-          acceptMessage: acceptMessage,
-          cancelMessage: cancelMessage,
-          onPressAccept: onPressAccept,
-          onPressCancel: onPressCancel,
-          optionalWidget: optionalWidget,
-        );
-      }
-
-      return WillPopScope(
-        onWillPop: () async {
-          return canBePopped;
-        },
-        child: dialogContent(),
-      );
-    },
+      },
+      onDecline: () {
+        Get.back();
+        declineFunction?.call();
+      },
+    ),
+    barrierDismissible: false,
   );
 }
 
-class AcceptableDialog extends StatelessWidget {
-  const AcceptableDialog({
-    super.key,
-    required this.message,
-    required this.onPressAccept,
-    this.onPressCancel,
-    this.subtitle,
-    this.cancelMessage,
-    this.acceptMessage,
-    this.optionalWidget,
-    this.context,
+class _IncomingPassenger extends StatelessWidget {
+  const _IncomingPassenger({
+    required this.user,
+    required this.onAccept,
+    required this.onDecline,
   });
-  final String message;
-  final VoidCallback onPressAccept;
-  final VoidCallback? onPressCancel;
-  final String? subtitle;
-  final String? cancelMessage;
-  final String? acceptMessage;
-  final Widget? optionalWidget;
-  final bool closeOnAccept = true;
-  final bool hideImage = false;
-  final BuildContext? context;
+
+  final AppliedUserModel user;
+  final VoidCallback onAccept;
+  final VoidCallback onDecline;
 
   @override
   Widget build(BuildContext context) {
-    const Color actionsTextColor = ColorsManager.primaryBlue;
+    final p = context.palette;
     return Container(
-      margin: MediaQuery.of(context).viewInsets,
+      constraints: const BoxConstraints(maxWidth: 400),
+      padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(32),
+        boxShadow: softShadow(p, lift: 1.4),
+      ),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Padding(
-            padding: const EdgeInsets.all(18.0),
-            child: Material(
-              color: ColorsManager.white,
-              borderRadius: BorderRadius.circular(15),
-              child: SizedBox(
-                width: Get.size.width * 0.75,
-                child: Column(
-                  children: [
-                    if (message.isNotEmpty)
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 50.w),
-                        child: Text(
-                          message,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleLarge
-                              ?.copyWith(fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                    if (subtitle != null)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 8.0,
-                          horizontal: 20,
-                        ),
-                        child: Text(
-                          subtitle!,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                      ),
-                    optionalWidget ?? Container(),
-                    Padding(
-                      padding: const EdgeInsets.all(8.0),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 2),
-                            child: TextButton(
-                              onPressed: onPressCancel,
-                              child: Text(
-                                cancelMessage ?? locale.tr('cancel'),
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .labelLarge
-                                    ?.copyWith(
-                                        color:
-                                            actionsTextColor.withOpacity(0.6)),
-                              ),
-                            ),
-                          ),
-                          TextButton(
-                            onPressed: onPressAccept,
-                            child: Text(
-                              acceptMessage ?? locale.tr('accept'),
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelLarge
-                                  ?.copyWith(color: actionsTextColor),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+          SoftBadge(text: locale.tr(AppLocales.newRequest)),
+          const SizedBox(height: 18),
+          PulseRings(
+            color: p.lane,
+            size: 118,
+            child: UserAvatar(name: user.name, size: 64),
+          ),
+          const SizedBox(height: 8),
+          Text(user.name, style: context.text.headlineMedium),
+          const SizedBox(height: 4),
+          Text(
+            locale.tr(AppLocales.wantsToJoin),
+            style: context.text.bodyMedium,
+            textAlign: TextAlign.center,
+          ),
+          if (user.destination != null) ...[
+            const SizedBox(height: 18),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: p.surfaceSoft,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: p.line),
+              ),
+              child: RouteStops(
+                stops: [
+                  locale.tr(AppLocales.myCurrentLocation),
+                  user.destination!.name,
+                ],
+                captions: [
+                  locale.tr(AppLocales.pickup),
+                  locale.tr(AppLocales.dropOff),
+                ],
+                spacing: 12,
               ),
             ),
+          ],
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              Expanded(
+                child: GeneralAppActionsButton(
+                  title: locale.tr(AppLocales.decline),
+                  onTap: onDecline,
+                  isOutLine: true,
+                  color: p.inkSoft,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 2,
+                child: GeneralAppActionsButton(
+                  title: locale.tr(AppLocales.accept),
+                  icon: Icons.check_rounded,
+                  onTap: onAccept,
+                ),
+              ),
+            ],
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class SoftBadge extends StatelessWidget {
+  const SoftBadge({super.key, required this.text, this.color});
+
+  final String text;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final c = color ?? p.lane;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      decoration: BoxDecoration(
+        color: c.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Breathing(
+            min: 0.6,
+            child: Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+            ),
+          ),
+          const SizedBox(width: 7),
+          Text(text, style: context.text.labelMedium?.copyWith(color: c)),
         ],
       ),
     );

@@ -1,97 +1,80 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:grouport/core/constants/const_assets.dart';
+import 'package:grouport/core/motion/fade_slide_in.dart';
+import 'package:grouport/core/theme/app_palette.dart';
+import 'package:grouport/core/ui.dart';
+import 'package:grouport/core/widgets/general_app_actions_button.dart';
 
 class AppDialogContent extends StatelessWidget {
   const AppDialogContent({
     super.key,
     required this.message,
     required this.acceptButtonTitle,
+    required this.onPress,
     this.title,
     this.image,
-    this.onPress,
+    this.icon,
     this.optionalWidget,
     this.optionalWidgetFirst = false,
   });
+
   final String message;
+  final String acceptButtonTitle;
+  final VoidCallback onPress;
   final String? title;
   final String? image;
-  final VoidCallback? onPress;
-  final String acceptButtonTitle;
+  final IconData? icon;
   final Widget? optionalWidget;
   final bool optionalWidgetFirst;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Padding(
-          padding: const EdgeInsets.all(18.0),
-          child: Material(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(8),
-            child: SizedBox(
-              width: MediaQuery.of(context).size.width * 0.7,
-              child: Column(
-                children: [
-                  Padding(
-                    padding: EdgeInsets.symmetric(vertical: 32.h),
-                    child: optionalWidgetFirst
-                        ? optionalWidget ?? Container()
-                        : SvgPicture.asset(
-                            image ?? CoreIconAssets.logo,
-                            width: 200.w,
-                          ),
-                  ),
-                  if (title != null)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 8.0,
-                        horizontal: 20,
-                      ),
-                      child: Text(
-                        title!,
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.headlineSmall,
-                      ),
-                    ),
-                  if (message.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 8.0,
-                        horizontal: 20,
-                      ),
-                      child: Text(
-                        message,
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
-                    ),
-                  if (!optionalWidgetFirst) optionalWidget ?? Container(),
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        TextButton(
-                          onPressed: onPress,
-                          child: Text(
-                            acceptButtonTitle,
-                            style: Theme.of(context).textTheme.labelLarge,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+    final p = context.palette;
+    return Container(
+      constraints: const BoxConstraints(maxWidth: 400),
+      padding: const EdgeInsets.fromLTRB(24, 26, 24, 22),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(32),
+        boxShadow: softShadow(p, lift: 1.4),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FadeSlideIn(
+            scaleFrom: 0.7,
+            child: Container(
+              width: 62,
+              height: 62,
+              decoration: BoxDecoration(
+                color: p.laneSoft,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                icon ?? Icons.chat_bubble_outline_rounded,
+                color: p.lane,
+                size: 28,
               ),
             ),
           ),
-        ),
-      ],
+          const SizedBox(height: 16),
+          if (optionalWidget != null && optionalWidgetFirst) optionalWidget!,
+          if (title != null) ...[
+            Text(
+              title!,
+              style: context.text.headlineMedium,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+          ],
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: context.text.bodyLarge?.copyWith(color: p.inkSoft),
+          ),
+          if (optionalWidget != null && !optionalWidgetFirst) optionalWidget!,
+          const SizedBox(height: 22),
+          GeneralAppActionsButton(title: acceptButtonTitle, onTap: onPress),
+        ],
+      ),
     );
   }
 }

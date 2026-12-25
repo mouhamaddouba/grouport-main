@@ -1,52 +1,48 @@
-import 'package:flutter/material.dart';
+import 'package:grouport/core/motion/motion.dart';
+import 'package:grouport/core/theme/app_palette.dart';
+import 'package:grouport/core/ui.dart';
 
+/// Pills that stretch towards the active page.
 class PageIndicator extends StatelessWidget {
-  final int currentPageIndex;
-  final int totalScreens;
-  final Color indicatorColor;
-  final Color backgroundColor;
-  final double width;
-  final double indicatorHeight;
-  final Duration animationDuration;
-  final double borderRadius;
-
   const PageIndicator({
     super.key,
     required this.currentPageIndex,
     required this.totalScreens,
-    this.indicatorColor = Colors.blue,
-    this.backgroundColor = Colors.grey,
-    this.width = 50.0,
-    this.indicatorHeight = 10.0,
-    this.borderRadius = 25,
-    this.animationDuration = const Duration(milliseconds: 300),
+    this.indicatorColor,
+    this.backgroundColor,
+    this.animationDuration = Motion.base,
+    this.width,
+    this.indicatorHeight = 7,
   });
+  final int currentPageIndex;
+  final int totalScreens;
+  final Color? indicatorColor;
+  final Color? backgroundColor;
+  final Duration animationDuration;
+  final double? width;
+  final double indicatorHeight;
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(borderRadius),
-            color: backgroundColor,
-          ),
-          width: width,
-          height: indicatorHeight,
-        ),
-        AnimatedPositioned(
+    final p = context.palette;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: List.generate(totalScreens, (i) {
+        final active = i == currentPageIndex;
+        return AnimatedContainer(
           duration: animationDuration,
-          left: (currentPageIndex / totalScreens) * (width),
-          child: Container(
-            width: width / totalScreens,
-            height: indicatorHeight,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(25),
-              color: indicatorColor,
-            ),
+          curve: Motion.calm,
+          margin: const EdgeInsets.symmetric(horizontal: 3.5),
+          width: active ? 28 : indicatorHeight,
+          height: indicatorHeight,
+          decoration: BoxDecoration(
+            color: active
+                ? (indicatorColor ?? p.lane)
+                : (backgroundColor ?? p.inkMuted.withValues(alpha: 0.28)),
+            borderRadius: BorderRadius.circular(indicatorHeight),
           ),
-        ),
-      ],
+        );
+      }),
     );
   }
 }

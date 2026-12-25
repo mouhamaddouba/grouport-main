@@ -6,10 +6,55 @@ import 'package:grouport/core/utilities/user_controller.dart';
 
 import '../application/service/exception_handle/global_api_errors_handler.dart';
 import '../application/service/exception_handle/server_error_exception_handler.dart';
+import '../mock/mock_backend.dart';
 
 class ApiRequestsRepository {
-  final Dio _dio = Dio();
-  final Map<String, dynamic> defaultHeaders = {'Accept': 'application/json'};
+  static final Dio _sharedDio = createDio();
+
+  final Dio _dio = _sharedDio;
+
+  Map<String, dynamic> _headers({
+    required bool hasAuthentication,
+    Map<String, dynamic>? extraHeaders,
+  }) {
+    final headers = <String, dynamic>{
+      'Accept': 'application/json',
+      'Accept-Language': Get.locale?.languageCode ?? 'en',
+    };
+    if (hasAuthentication &&
+        Get.isRegistered<UserController>(
+          tag: ControllerTags.userControllerTag,
+        )) {
+      final UserController userController = Get.find(
+        tag: ControllerTags.userControllerTag,
+      );
+      headers['Authorization'] = 'Bearer ${userController.userData?.apiToken}';
+    }
+    if (extraHeaders != null) headers.addAll(extraHeaders);
+    return headers;
+  }
+
+  Map<String, dynamic>? _unwrap(
+    Response response, {
+    required bool hasListResponse,
+    Function? onException,
+    bool silent = false,
+  }) {
+    final data = response.data;
+    if (data is Map && data['code'] == 200) {
+      if (!hasListResponse && data['response'] is Map) {
+        return Map<String, dynamic>.from(data['response']);
+      }
+      return {'response': data['response']};
+    }
+    final code = data is Map && data['code'] is int ? data['code'] as int : -1;
+    if (onException != null) {
+      onException.call(code);
+    } else if (!silent) {
+      handleGlobalApiErrors(code);
+    }
+    return null;
+  }
 
   Future<Map<String, dynamic>?> getRequest({
     required String apiPath,
@@ -17,37 +62,26 @@ class ApiRequestsRepository {
     bool hasListResponse = false,
     Map<String, dynamic>? extraHeaders,
     Function? onException,
+    bool silent = false,
   }) async {
-    Map<String, dynamic> requestHeaders = defaultHeaders;
-    if (hasAuthentication) {
-      final UserController userController =
-          Get.find(tag: ControllerTags.userControllerTag);
-      String? apiToken = userController.userData?.apiToken;
-      requestHeaders.addAll({
-        'Authorization': 'Bearer $apiToken',
-      });
-    }
-    if (extraHeaders != null) {
-      requestHeaders.addAll(extraHeaders);
-    }
-    Response response = await _dio.get(
-      ApiUrls.domainLink + apiPath,
-      options: Options(
-        headers: requestHeaders,
-      ),
-    );
-    if (response.data['code'] == 200) {
-      if (!hasListResponse) {
-        return response.data['response'];
-      } else {
-        return {'response': response.data['response']};
-      }
-    } else {
-      if (onException != null) {
-        onException.call(response.data['code']);
-      } else {
-        handleGlobalApiErrors(response.data['code']);
-      }
+    try {
+      final response = await _dio.get(
+        ApiConfig.baseUrl + apiPath,
+        options: Options(
+          headers: _headers(
+            hasAuthentication: hasAuthentication,
+            extraHeaders: extraHeaders,
+          ),
+        ),
+      );
+      return _unwrap(
+        response,
+        hasListResponse: hasListResponse,
+        onException: onException,
+        silent: silent,
+      );
+    } on DioException catch (exception) {
+      if (!silent) serverErrorExceptionHandler(exception);
       return null;
     }
   }
@@ -62,44 +96,24 @@ class ApiRequestsRepository {
     Function? onSendProgress,
     FormData? formData,
   }) async {
-    Map<String, dynamic> requestHeaders = defaultHeaders;
-    if (hasAuthentication) {
-      final UserController userController =
-          Get.find(tag: ControllerTags.userControllerTag);
-      String? apiToken = userController.userData?.apiToken;
-      requestHeaders.addAll({
-        'Authorization': 'Bearer $apiToken',
-      });
-    }
-    if (extraHeaders != null) {
-      requestHeaders.addAll(extraHeaders);
-    }
     try {
-      Response response = await _dio.post(
-        ApiUrls.domainLink + apiPath,
+      final response = await _dio.post(
+        ApiConfig.baseUrl + apiPath,
         options: Options(
-          headers: requestHeaders,
+          headers: _headers(
+            hasAuthentication: hasAuthentication,
+            extraHeaders: extraHeaders,
+          ),
         ),
         data: formData ?? requestBody,
         onSendProgress: (count, total) => onSendProgress?.call(count, total),
       );
-
-      if (response.data['code'] == 200) {
-        if (!hasListResponse) {
-          return response.data['response'];
-        } else {
-          return {'response': response.data['response']};
-        }
-      } else {
-        if (onException != null) {
-          onException.call(response.data['code']);
-        } else {
-          handleGlobalApiErrors(response.data['code']);
-        }
-        return null;
-      }
-    } catch (exception) {
-      exception as DioException;
+      return _unwrap(
+        response,
+        hasListResponse: hasListResponse,
+        onException: onException,
+      );
+    } on DioException catch (exception) {
       serverErrorExceptionHandler(exception);
       return null;
     }

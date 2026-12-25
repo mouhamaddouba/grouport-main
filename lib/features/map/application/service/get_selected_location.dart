@@ -9,6 +9,6 @@ Future<LatLng> getSelectedMapLocation({required Completer mapCompleter}) async {
       (latLngBounds.northeast.latitude + latLngBounds.southwest.latitude) / 2.0;
   double lon =
       (latLngBounds.northeast.longitude + latLngBounds.southwest.longitude) /
-          2.0;
+      2.0;
   return LatLng(lat, lon);
 }

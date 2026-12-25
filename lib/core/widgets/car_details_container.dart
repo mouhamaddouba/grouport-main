@@ -1,117 +1,108 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/svg.dart';
+import 'package:easy_localization/easy_localization.dart' as locale;
+import 'package:grouport/core/constants/const_localization_keys.dart';
+import 'package:grouport/core/theme/app_palette.dart';
+import 'package:grouport/core/ui.dart';
+import 'package:grouport/features/auth/domain/model/login_model.dart';
 
-import '../constants/const_assets.dart';
+import 'car_glyph.dart';
 
+/// Car model, colour and plate, with distance when it is known.
 class CarDetailsContainer extends StatelessWidget {
-  const CarDetailsContainer({super.key});
+  const CarDetailsContainer({
+    super.key,
+    this.car,
+    this.distanceKm,
+    this.etaMinutes,
+  });
+
+  final CarInfo? car;
+  final double? distanceKm;
+  final int? etaMinutes;
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
+    final model = car?.model ?? locale.tr(AppLocales.communityCar);
+    final subtitle = distanceKm != null
+        ? locale.tr(
+            AppLocales.awayEta,
+            namedArgs: {
+              'km': distanceKm!.toStringAsFixed(1),
+              'min': '${etaMinutes ?? 0}',
+            },
+          )
+        : (car?.color ?? '');
     return Row(
-      mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.start,
-      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Container(
-          width: 60.w,
-          height: 60.w,
-          padding: const EdgeInsets.only(
-            top: 6,
-            left: 14.59,
-            right: 15.51,
-            bottom: 5.54,
+          width: 56,
+          height: 56,
+          decoration: BoxDecoration(
+            color: p.laneSoft,
+            borderRadius: BorderRadius.circular(18),
           ),
-          clipBehavior: Clip.antiAlias,
-          decoration: const BoxDecoration(),
-          child: SvgPicture.asset(CoreIconAssets.car),
+          child: Center(child: CarGlyph(color: p.lane, size: 34, angle: 0.9)),
         ),
-        const SizedBox(width: 1),
+        const SizedBox(width: 14),
         Expanded(
-          child: SizedBox(
-            height: 68,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                const Column(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.start,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Honda',
-                      style: TextStyle(
-                        color: Color(0xFF242E42),
-                        fontSize: 16,
-                        fontFamily: 'IBM Plex Sans',
-                        fontWeight: FontWeight.w500,
-                        height: 1.50,
-                      ),
-                    ),
-                    Text(
-                      '1.2Km away/20 min',
-                      style: TextStyle(
-                        color: Color(0xFF505868),
-                        fontSize: 14,
-                        fontFamily: 'IBM Plex Sans',
-                        fontWeight: FontWeight.w400,
-                        height: 1.43,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(width: 1),
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.start,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: ShapeDecoration(
-                        color: const Color(0xFF9A9FA8),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8)),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        mainAxisAlignment: MainAxisAlignment.start,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Gray color',
-                            style: TextStyle(
-                              color: Color(0xFF242E42),
-                              fontSize: 16,
-                              fontFamily: 'IBM Plex Sans',
-                              fontWeight: FontWeight.w500,
-                              height: 1.50,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Car no: 21457',
-                      style: TextStyle(
-                        color: Color(0xFF505868),
-                        fontSize: 14,
-                        fontFamily: 'IBM Plex Sans',
-                        fontWeight: FontWeight.w400,
-                        height: 1.43,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(model, style: context.text.titleMedium),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                style: context.text.bodyMedium,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
+        if (car != null) PlateChip(number: car!.number),
+      ],
+    );
+  }
+}
+
+/// Licence plate styled number.
+class PlateChip extends StatelessWidget {
+  const PlateChip({super.key, required this.number});
+
+  final String number;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: p.surfaceSoft,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: p.line, width: 1.2),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 4,
+            height: 16,
+            decoration: BoxDecoration(
+              color: p.lane,
+              borderRadius: BorderRadius.circular(2),
             ),
           ),
-        ),
-      ],
+          const SizedBox(width: 7),
+          Text(
+            number,
+            textDirection: TextDirection.ltr,
+            style: context.text.titleSmall?.copyWith(
+              fontFamily: 'Readex Pro',
+              letterSpacing: 1.6,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

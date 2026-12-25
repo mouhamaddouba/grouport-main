@@ -1,66 +1,59 @@
-import 'package:flutter/material.dart';
-import 'package:fluttertoast/fluttertoast.dart';
-import 'package:get/get.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:easy_localization/easy_localization.dart' as locale;
+import 'package:geolocator/geolocator.dart';
+import 'package:get/get.dart';
+import 'package:grouport/core/constants/const_api_url.dart';
+import 'package:grouport/core/widgets/app_toast.dart';
+import 'package:grouport/features/network/mock/mock_engine.dart';
 
 class LocationController extends GetxController {
+  /// Position used by the demo backend, so the demo map and the demo drivers
+  /// stay around the same streets wherever the phone really is.
+  static Position demoPosition() => Position(
+    latitude: GrouportEngine.demoLat,
+    longitude: GrouportEngine.demoLng,
+    timestamp: DateTime.now(),
+    accuracy: 5,
+    altitude: 690,
+    altitudeAccuracy: 1,
+    heading: 0,
+    headingAccuracy: 1,
+    speed: 0,
+    speedAccuracy: 0,
+  );
+
   /// Determine the current position of the device.
   ///
   /// When the location services are not enabled or permissions
   /// are denied the `Future` will return an error.
   Future<Position> getUserLocation() async {
-    bool serviceEnabled;
-    LocationPermission permission;
-    serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (ApiConfig.useMockApi) return demoPosition();
+
+    final bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) {
-      /// Location services are not enabled
-      /// throws an error must be handled
-      Fluttertoast.showToast(
-          msg: locale.tr('location_disabled'),
-          toastLength: Toast.LENGTH_SHORT,
-          gravity: ToastGravity.BOTTOM,
-          timeInSecForIosWeb: 1,
-          backgroundColor: Theme.of(Get.context!).colorScheme.secondary,
-          textColor: Colors.white,
-          fontSize: 16.0);
+      showAppToast(locale.tr('location_disabled'), kind: ToastKind.warning);
       return Future.error('Location services are disabled.');
     }
 
-    permission = await Geolocator.checkPermission();
+    LocationPermission permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) {
       permission = await Geolocator.requestPermission();
       if (permission == LocationPermission.denied) {
-        /// Permissions are denied, next time you could try
-        /// requesting permissions again (this is also where
-        /// Android's shouldShowRequestPermissionRationale
-        /// returned true. According to Android guidelines
-        /// your App should show an explanatory UI now.
-        Fluttertoast.showToast(
-            msg: locale.tr('location_permission_reason'),
-            toastLength: Toast.LENGTH_SHORT,
-            gravity: ToastGravity.BOTTOM,
-            timeInSecForIosWeb: 1,
-            backgroundColor: Theme.of(Get.context!).colorScheme.secondary,
-            textColor: Colors.white,
-            fontSize: 16.0);
-
+        showAppToast(
+          locale.tr('location_permission_reason'),
+          kind: ToastKind.warning,
+        );
         return Future.error('Location permissions are denied');
       }
     }
 
     if (permission == LocationPermission.deniedForever) {
-      /// Permissions are denied forever, handle appropriately.
-      Fluttertoast.showToast(
-          msg: locale.tr('location_permission_reason'),
-          toastLength: Toast.LENGTH_SHORT,
-          gravity: ToastGravity.BOTTOM,
-          timeInSecForIosWeb: 1,
-          backgroundColor: Theme.of(Get.context!).colorScheme.secondary,
-          textColor: Colors.white,
-          fontSize: 16.0);
+      showAppToast(
+        locale.tr('location_permission_reason'),
+        kind: ToastKind.warning,
+      );
       return Future.error(
-          'Location permissions are permanently denied, we cannot request permissions.');
+        'Location permissions are permanently denied, we cannot request permissions.',
+      );
     }
 
     return await Geolocator.getCurrentPosition();

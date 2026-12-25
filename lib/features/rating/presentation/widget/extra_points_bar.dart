@@ -1,31 +1,32 @@
-import 'package:flutter/material.dart';
+import 'package:grouport/core/ui.dart';
 
 import 'extra_points_item.dart';
 
-class ExtraPointsBar extends StatefulWidget {
-  const ExtraPointsBar({super.key});
+class ExtraPointsBar extends StatelessWidget {
+  const ExtraPointsBar({
+    super.key,
+    required this.selected,
+    required this.onChanged,
+  });
 
-  @override
-  State<ExtraPointsBar> createState() => _ExtraPointsBarState();
-}
-
-class _ExtraPointsBarState extends State<ExtraPointsBar> {
-  int selectedItemIndex = 1;
+  final int selected;
+  final ValueChanged<int> onChanged;
 
   @override
   Widget build(BuildContext context) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-      children: List.generate(
-        3,
-        (index) => InkWell(
-          onTap: () => setState(() => selectedItemIndex = index),
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: List.generate(3, (index) {
+        final value = (index + 1) * 10;
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 7),
           child: ExtraPointsItem(
-            isSelected: selectedItemIndex == index,
-            value: (index + 1) * 10,
+            isSelected: selected == value,
+            value: value,
+            onTap: () => onChanged(value),
           ),
-        ),
-      ),
+        );
+      }),
     );
   }
 }

@@ -1,40 +1,25 @@
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:grouport/core/constants/const_prefs_keys.dart';
+import 'package:grouport/core/ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class ThemeController extends GetxController {
-  ThemeMode themeMode = ThemeMode.system;
+  ThemeMode themeMode = ThemeMode.light;
 
-  changeThemeMode() async {
-    late bool darkModeActive;
+  bool get isDark => themeMode == ThemeMode.dark;
 
-    if (themeMode == ThemeMode.light) {
-      themeMode = ThemeMode.dark;
-      darkModeActive = true;
-    } else if (themeMode == ThemeMode.dark) {
-      themeMode = ThemeMode.light;
-      darkModeActive = false;
-    } else {
-      darkModeActive = true;
-      themeMode = ThemeMode.dark;
-    }
+  Future<void> changeThemeMode() async {
+    themeMode = isDark ? ThemeMode.light : ThemeMode.dark;
     update();
-    SharedPreferences preferences = await SharedPreferences.getInstance();
-    preferences.setBool(PreferencesKeys.isDarkModeActiveKey, darkModeActive);
+    final SharedPreferences preferences = await SharedPreferences.getInstance();
+    await preferences.setBool(PreferencesKeys.isDarkModeActiveKey, isDark);
   }
 
-  void getInitialThemeMode() async {
-    SharedPreferences preferences = await SharedPreferences.getInstance();
-    bool isDarkModeActive = preferences.getBool(
-          PreferencesKeys.isDarkModeActiveKey,
-        ) ??
-        false;
-    if (isDarkModeActive) {
-      themeMode = ThemeMode.dark;
-    } else {
-      themeMode = ThemeMode.light;
-    }
+  Future<void> getInitialThemeMode() async {
+    final SharedPreferences preferences = await SharedPreferences.getInstance();
+    final bool isDarkModeActive =
+        preferences.getBool(PreferencesKeys.isDarkModeActiveKey) ?? false;
+    themeMode = isDarkModeActive ? ThemeMode.dark : ThemeMode.light;
     update();
   }
 

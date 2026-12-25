@@ -1,53 +1,50 @@
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'package:flutter/material.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:grouport/core/constants/const_controller_tags.dart';
+import 'package:grouport/core/ui.dart';
 import 'package:grouport/features/map/presentation/widget/map_screen_footer.dart';
 
 import '../../application/control/map_controller.dart';
+import '../widget/app_map_view.dart';
+import '../widget/map_bottom_panel.dart';
 import '../widget/map_screen_header.dart';
 
-class MapScreen extends StatefulWidget {
-  const MapScreen({Key? key}) : super(key: key);
+class MapScreen extends StatelessWidget {
+  const MapScreen({super.key, this.dockHeight = 0});
 
-  @override
-  State<MapScreen> createState() => _MapScreenState();
-}
+  /// Height of the floating navigation dock under the map, if any.
+  final double dockHeight;
 
-class _MapScreenState extends State<MapScreen> {
   @override
   Widget build(BuildContext context) {
-    LatLng initialPosition = const LatLng(0, 0);
-
+    final bottomSafe = MediaQuery.of(context).padding.bottom;
     return GetBuilder<MapController>(
-        init: MapController(),
-        tag: ControllerTags.mapControllerTag,
-        builder: (controller) {
-          return Stack(
-            children: [
-              GoogleMap(
-                mapType: MapType.normal,
-                initialCameraPosition: CameraPosition(target: initialPosition),
-                markers: controller.markers,
-                onMapCreated: (GoogleMapController googleMapController) {
-                  controller.mapCompleter.complete(googleMapController);
-                },
-                myLocationEnabled: controller.isMyLocationEnabled,
-                myLocationButtonEnabled: false,
-                zoomControlsEnabled: false,
-                mapToolbarEnabled: false,
+      init: MapController(),
+      tag: ControllerTags.mapControllerTag,
+      builder: (controller) {
+        final panelSpace = 230.0 + dockHeight + bottomSafe;
+        return Stack(
+          children: [
+            Positioned.fill(
+              child: AppMapView(
+                controller: controller,
+                bottomInset: panelSpace - 40,
               ),
-              const MapScreenHeader(),
-              Positioned(
-                bottom: 100,
-                child: SizedBox(
-                  width: 360.w,
-                  child: MapScreenFooter(mapController: controller),
-                ),
-              ),
-            ],
-          );
-        });
+            ),
+            const MapScreenHeader(),
+            PositionedDirectional(
+              end: 16,
+              bottom: panelSpace - 10,
+              child: MapScreenFooter(mapController: controller),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: dockHeight + bottomSafe,
+              child: MapBottomPanel(controller: controller),
+            ),
+          ],
+        );
+      },
+    );
   }
 }

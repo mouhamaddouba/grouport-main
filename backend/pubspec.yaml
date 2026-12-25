@@ -1,0 +1,10 @@
+name: grouport_backend
+description: Standalone demo server for Grouport, answering the original API.
+publish_to: 'none'
+version: 1.0.0
+
+environment:
+  sdk: ^3.14.0
+
+dev_dependencies:
+  test: ^1.26.0

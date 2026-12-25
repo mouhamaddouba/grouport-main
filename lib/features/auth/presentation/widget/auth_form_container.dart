@@ -1,113 +1,150 @@
-import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart' as locale;
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'package:grouport/core/constants/const_colors.dart';
 import 'package:grouport/core/constants/const_controller_tags.dart';
 import 'package:grouport/core/constants/const_localization_keys.dart';
+import 'package:grouport/core/motion/motion.dart';
+import 'package:grouport/core/theme/app_palette.dart';
+import 'package:grouport/core/ui.dart';
+import 'package:grouport/core/widgets/segmented_switch.dart';
 
 import '../../application/control/login_controller.dart';
 import '../../login_repository.dart';
-import 'auth_mode_button.dart';
 import 'login_button.dart';
 import 'phone_number_field.dart';
-import 'user_info_field.dart';
+import 'role_picker.dart';
 
 class AuthFormContainer extends StatelessWidget {
   const AuthFormContainer({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Container(
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
       decoration: BoxDecoration(
-        color: Theme.of(context).scaffoldBackgroundColor,
-        boxShadow: const [
-          BoxShadow(
-            color: ColorsManager.greyShadow,
-            blurRadius: 15,
-            offset: Offset(4, 5),
-            spreadRadius: 0,
-          )
-        ],
-        borderRadius: BorderRadius.circular(8),
+        color: p.surface,
+        borderRadius: BorderRadius.circular(32),
+        boxShadow: softShadow(p, lift: 1.1),
       ),
       child: GetBuilder<LoginController>(
         tag: ControllerTags.loginControllerTag,
         builder: (loginController) {
+          final signUp = loginController.authMode == AuthModes.signUp;
           return Form(
             key: loginController.formKey,
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                AuthModeButton(
-                  registerMode: loginController.authMode == AuthModes.signUp,
-                  parentStateUpdate: (isRegister) {
-                    loginController.authMode =
-                        isRegister ? AuthModes.signUp : AuthModes.signIn;
-                    loginController.update();
-                  },
-                ),
-                const Divider(thickness: 0.7),
-                UserInfoField(
-                  authMode: loginController.authMode,
-                  controller: loginController.userNameController,
-                  userInfoFieldTypes: UserInfoFieldTypes.name,
-                ),
-                Padding(
-                  padding: EdgeInsets.symmetric(vertical: 10.h),
-                  child: UserInfoField(
-                    authMode: loginController.authMode,
-                    controller: loginController.passwordController,
-                    userInfoFieldTypes: UserInfoFieldTypes.password,
+                SegmentedSwitch(
+                  labels: [
+                    locale.tr(AppLocales.signUp),
+                    locale.tr(AppLocales.signIn),
+                  ],
+                  index: signUp ? 0 : 1,
+                  onChanged: (i) => loginController.changeAuthMode(
+                    i == 0 ? AuthModes.signUp : AuthModes.signIn,
                   ),
                 ),
-                Padding(
-                  padding: EdgeInsets.symmetric(vertical: 5.h, horizontal: 28),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: DropdownButton<UserType>(
-                        underline: Container(height: 0),
-                        isExpanded: true,
-                        value: loginController.userType,
-                        items: UserType.values
-                            .map(
-                              (e) => DropdownMenuItem(
-                                value: e,
-                                child: Text(e.name),
+                AnimatedSize(
+                  duration: Motion.slow,
+                  curve: Motion.calm,
+                  alignment: AlignmentDirectional.topCenter,
+                  child: AnimatedSwitcher(
+                    duration: Motion.base,
+                    child: signUp
+                        ? Column(
+                            key: const ValueKey('signup-extra'),
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const SizedBox(height: 20),
+                              _FieldLabel(locale.tr(AppLocales.iAm)),
+                              RolePicker(
+                                selected: loginController.userType,
+                                onChanged: loginController.changeUserType,
                               ),
-                            )
-                            .toList(),
-                        onChanged: (value) => loginController.changeUserType(
-                          value ?? UserType.customer,
+                              const SizedBox(height: 16),
+                              _FieldLabel(locale.tr(AppLocales.name)),
+                              TextFormField(
+                                controller: loginController.userNameController,
+                                textInputAction: TextInputAction.next,
+                                decoration: InputDecoration(
+                                  hintText: locale.tr(AppLocales.nameHint),
+                                  prefixIcon: Icon(
+                                    Icons.person_outline_rounded,
+                                    color: p.inkMuted,
+                                    size: 21,
+                                  ),
+                                ),
+                                validator: (v) =>
+                                    signUp && (v == null || v.trim().length < 2)
+                                    ? locale.tr(AppLocales.nameRequired)
+                                    : null,
+                              ),
+                            ],
+                          )
+                        : const SizedBox(
+                            key: ValueKey('signin-extra'),
+                            width: double.infinity,
+                          ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _FieldLabel(locale.tr(AppLocales.phoneNumber)),
+                PhoneNumberField(hint: locale.tr(AppLocales.phoneNumberHint)),
+                const SizedBox(height: 16),
+                _FieldLabel(locale.tr(AppLocales.password)),
+                Obx(
+                  () => TextFormField(
+                    controller: loginController.passwordController,
+                    obscureText: loginController.obscurePass.value,
+                    obscuringCharacter: '•',
+                    decoration: InputDecoration(
+                      hintText: locale.tr(AppLocales.passwordHint),
+                      prefixIcon: Icon(
+                        Icons.lock_outline_rounded,
+                        color: p.inkMuted,
+                        size: 21,
+                      ),
+                      suffixIcon: IconButton(
+                        onPressed: () => loginController.obscurePass.toggle(),
+                        icon: AnimatedSwitcher(
+                          duration: Motion.quick,
+                          child: Icon(
+                            loginController.obscurePass.value
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                            key: ValueKey(loginController.obscurePass.value),
+                            color: p.inkMuted,
+                            size: 20,
+                          ),
                         ),
                       ),
                     ),
+                    validator: (v) => v == null || v.length < 6
+                        ? locale.tr(AppLocales.passwordShort)
+                        : null,
                   ),
                 ),
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 24.w),
-                  child: PhoneNumberField(
-                    hint: locale.tr(AppLocales.phoneNumberHint),
-                  ),
-                ),
-                Padding(
-                  padding: EdgeInsets.only(
-                    right: 24.w,
-                    left: 24.w,
-                    top: 30.h,
-                    bottom: 40.h,
-                  ),
-                  child: LoginButton(loginController: loginController),
-                ),
+                const SizedBox(height: 22),
+                LoginButton(loginController: loginController),
               ],
             ),
           );
         },
       ),
+    );
+  }
+}
+
+class _FieldLabel extends StatelessWidget {
+  const _FieldLabel(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(start: 6, bottom: 8),
+      child: Text(text, style: context.text.labelMedium),
     );
   }
 }

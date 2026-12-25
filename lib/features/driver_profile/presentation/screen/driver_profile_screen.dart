@@ -1,353 +1,244 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:easy_localization/easy_localization.dart' as locale;
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:easy_localization/easy_localization.dart'
+    show BuildContextEasyLocalizationExtension;
 import 'package:get/get.dart';
-import 'package:grouport/core/constants/const_assets.dart';
 import 'package:grouport/core/constants/const_controller_tags.dart';
 import 'package:grouport/core/constants/const_localization_keys.dart';
+import 'package:grouport/core/motion/motion_kit.dart';
+import 'package:grouport/core/theme/app_palette.dart';
+import 'package:grouport/core/ui.dart';
+import 'package:grouport/core/utilities/theme_controller.dart';
 import 'package:grouport/core/utilities/user_controller.dart';
-import 'package:grouport/core/widgets/app_drawer_button.dart';
+import 'package:grouport/core/widgets/app_toast.dart';
+import 'package:grouport/core/widgets/car_details_container.dart';
 import 'package:grouport/core/widgets/dialog/select_lang_dialog.dart';
 import 'package:grouport/core/widgets/secondary_appbar.dart';
+import 'package:grouport/core/widgets/surface_card.dart';
+import 'package:grouport/core/widgets/user_avatar.dart';
 
 import '../widget/profile_item.dart';
 
 class DriverProfileScreen extends StatelessWidget {
-  const DriverProfileScreen({super.key});
+  const DriverProfileScreen({super.key, this.inDock = false});
+
+  final bool inDock;
+
+  static const _languageNames = {
+    'ar': 'العربية',
+    'en': 'English',
+    'de': 'Deutsch',
+  };
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      child: SafeArea(
-        child: SecondaryAppBar(
-          title: locale.tr(AppLocales.profile),
-          centerTitle: true,
-          backIcon: const Padding(
-            padding: EdgeInsetsDirectional.only(start: 16, bottom: 10, end: 45),
-            child: AppDrawerButton(),
-          ),
-          child: SingleChildScrollView(
-            child: Column(
+    final p = context.palette;
+    return Scaffold(
+      body: SecondaryAppBar(
+        title: locale.tr(AppLocales.profile),
+        centerTitle: true,
+        backIcon: inDock ? const SizedBox(width: 46, height: 46) : null,
+        child: GetBuilder<UserController>(
+          tag: ControllerTags.userControllerTag,
+          builder: (userController) {
+            final user = userController.userData;
+            final isDriver = user?.isDriver ?? false;
+            return ListView(
+              physics: const BouncingScrollPhysics(),
+              padding: EdgeInsets.fromLTRB(20, 6, 20, inDock ? 120 : 30),
               children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 20),
-                  child: Container(
-                    width: 375.w,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 10),
-                    decoration: const ShapeDecoration(
-                      color: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        side: BorderSide(color: Color(0xFFEFEFF4)),
+                FadeSlideIn(
+                  child: Column(
+                    children: [
+                      Breathing(
+                        min: 0.98,
+                        child: UserAvatar(
+                          name: user?.name ?? '',
+                          size: 96,
+                          ring: true,
+                        ),
                       ),
-                    ),
+                      const SizedBox(height: 14),
+                      Text(
+                        user?.name ?? '',
+                        style: context.text.headlineMedium,
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          SoftChip(
+                            icon: isDriver
+                                ? Icons.directions_car_filled_rounded
+                                : Icons.hail_rounded,
+                            label: locale.tr(
+                              isDriver
+                                  ? AppLocales.driver
+                                  : AppLocales.passenger,
+                            ),
+                            color: p.lane,
+                            background: p.laneSoft,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            user?.phone ?? '',
+                            textDirection: TextDirection.ltr,
+                            style: context.text.bodyMedium,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 22),
+                FadeSlideIn(
+                  delay: Motion.stagger(1),
+                  child: SurfaceCard(
                     child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.start,
-                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         Container(
-                          width: 60,
-                          height: 57.71,
-                          decoration: ShapeDecoration(
-                            image: const DecorationImage(
-                              image: NetworkImage(
-                                  "https://via.placeholder.com/60x58"),
-                              fit: BoxFit.fill,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(44),
-                            ),
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: p.amberSoft,
+                            borderRadius: BorderRadius.circular(16),
                           ),
+                          child: Icon(Icons.toll_rounded, color: p.amber),
                         ),
-                        const SizedBox(width: 15),
-                        const Expanded(
+                        const SizedBox(width: 14),
+                        Expanded(
                           child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            mainAxisAlignment: MainAxisAlignment.start,
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Theresa Webb',
-                                style: TextStyle(
-                                  color: Color(0xFF242E42),
-                                  fontSize: 22,
-                                  fontFamily: 'IBM Plex Sans',
-                                  fontWeight: FontWeight.w400,
-                                  height: 1.27,
-                                ),
+                                locale.tr(AppLocales.myPoints),
+                                style: context.text.bodyMedium,
                               ),
-                              Text(
-                                'Driver',
-                                style: TextStyle(
-                                  color: Color(0xFF8A8A8F),
-                                  fontSize: 14,
-                                  fontFamily: 'IBM Plex Sans',
-                                  fontWeight: FontWeight.w400,
-                                  height: 1.43,
-                                ),
+                              CountUp(
+                                value: user?.points ?? 0,
+                                style: context.text.headlineLarge,
                               ),
                             ],
                           ),
                         ),
-                        const SizedBox(width: 15),
-                        Container(
-                          width: 124,
-                          height: 44,
-                          decoration: const BoxDecoration(color: Colors.white),
+                        Pressable(
+                          onTap: () => showAppToast(
+                            locale.tr(AppLocales.pointsRequestSent),
+                            kind: ToastKind.reward,
+                          ),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: p.lane,
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Text(
+                              locale.tr(
+                                isDriver
+                                    ? AppLocales.withdrawPoints
+                                    : AppLocales.chargePoints,
+                              ),
+                              style: context.text.labelMedium?.copyWith(
+                                color: p.onLane,
+                              ),
+                            ),
+                          ),
                         ),
                       ],
                     ),
                   ),
                 ),
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.start,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Container(
-                      width: 343,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 24, vertical: 15),
-                      clipBehavior: Clip.antiAlias,
-                      decoration: ShapeDecoration(
-                        color: const Color(0xFFE9EAEC),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        crossAxisAlignment: CrossAxisAlignment.center,
+                if (isDriver && user?.car != null) ...[
+                  const SizedBox(height: 14),
+                  FadeSlideIn(
+                    delay: Motion.stagger(2),
+                    child: SurfaceCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            locale.tr(AppLocales.myPoints),
-                            style: const TextStyle(
-                              color: Color(0xFF242E42),
-                              fontSize: 16,
-                              fontFamily: 'IBM Plex Sans',
-                              fontWeight: FontWeight.w400,
-                              height: 1.50,
-                            ),
+                            locale.tr(AppLocales.myCar),
+                            style: context.text.labelMedium,
                           ),
-                          const SizedBox(width: 157),
-                          const Text(
-                            '2500',
-                            style: TextStyle(
-                              color: Color(0xFF4252FF),
-                              fontSize: 22,
-                              fontFamily: 'IBM Plex Sans',
-                              fontWeight: FontWeight.w400,
-                              height: 1.27,
-                            ),
-                          ),
+                          const SizedBox(height: 12),
+                          CarDetailsContainer(car: user!.car),
                         ],
                       ),
                     ),
-                    Container(
-                      width: double.infinity,
-                      height: 56,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 24, vertical: 16),
-                      decoration: ShapeDecoration(
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Text(
-                            'Withdraw points',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: Color(0xFF4252FF),
-                              fontSize: 16,
-                              fontFamily: 'IBM Plex Sans',
-                              fontWeight: FontWeight.w500,
-                              height: 1.50,
-                            ),
-                          ),
-                        ],
-                      ),
+                  ),
+                ],
+                const SizedBox(height: 22),
+                FadeSlideIn(
+                  delay: Motion.stagger(3),
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      start: 6,
+                      bottom: 8,
                     ),
-                  ],
+                    child: Text(
+                      locale.tr(AppLocales.settings),
+                      style: context.text.labelMedium,
+                    ),
+                  ),
                 ),
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.start,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    SizedBox(
-                      width: 343,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        mainAxisAlignment: MainAxisAlignment.start,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          SvgPicture.asset(
-                            CoreIconAssets.car,
-                          ),
-                          const SizedBox(width: 1),
-                          Expanded(
-                            child: SizedBox(
-                              height: 68,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                children: [
-                                  const Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    mainAxisAlignment: MainAxisAlignment.start,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        'Honda',
-                                        style: TextStyle(
-                                          color: Color(0xFF242E42),
-                                          fontSize: 16,
-                                          fontFamily: 'IBM Plex Sans',
-                                          fontWeight: FontWeight.w500,
-                                          height: 1.50,
-                                        ),
-                                      ),
-                                      Text(
-                                        '50m away',
-                                        style: TextStyle(
-                                          color: Color(0xFF505868),
-                                          fontSize: 14,
-                                          fontFamily: 'IBM Plex Sans',
-                                          fontWeight: FontWeight.w400,
-                                          height: 1.43,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(width: 1),
-                                  Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    mainAxisAlignment: MainAxisAlignment.start,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Container(
-                                        padding: const EdgeInsets.all(10),
-                                        decoration: ShapeDecoration(
-                                          color: const Color(0xFF9A9FA8),
-                                          shape: RoundedRectangleBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(8)),
-                                        ),
-                                        child: const Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.start,
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              'Gray color',
-                                              style: TextStyle(
-                                                color: Color(0xFFE9EAEC),
-                                                fontSize: 16,
-                                                fontFamily: 'IBM Plex Sans',
-                                                fontWeight: FontWeight.w500,
-                                                height: 1.50,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      const Text(
-                                        'Car no: 21457',
-                                        style: TextStyle(
-                                          color: Color(0xFF505868),
-                                          fontSize: 14,
-                                          fontFamily: 'IBM Plex Sans',
-                                          fontWeight: FontWeight.w400,
-                                          height: 1.43,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Container(
-                      width: double.infinity,
-                      height: 56,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 24, vertical: 16),
-                      decoration: ShapeDecoration(
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                FadeSlideIn(
+                  delay: Motion.stagger(4),
+                  child: SurfaceCard(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Column(
+                      children: [
+                        ProfileItem(
+                          icon: Icons.translate_rounded,
+                          title: locale.tr(AppLocales.language),
+                          value: _languageNames[context.locale.languageCode],
+                          onTap: () => selectLangDialog(),
                         ),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Text(
-                            'Edit cart',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: Color(0xFF4252FF),
-                              fontSize: 16,
-                              fontFamily: 'IBM Plex Sans',
-                              fontWeight: FontWeight.w500,
-                              height: 1.50,
+                        GetBuilder<ThemeController>(
+                          tag: kThemeControllerTag,
+                          builder: (theme) => ProfileItem(
+                            icon: Icons.dark_mode_outlined,
+                            title: locale.tr(AppLocales.darkMode),
+                            onTap: theme.changeThemeMode,
+                            trailing: Switch.adaptive(
+                              value: theme.isDark,
+                              activeTrackColor: p.lane,
+                              onChanged: (_) => theme.changeThemeMode(),
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                        ProfileItem(
+                          icon: Icons.shield_outlined,
+                          title: locale.tr(AppLocales.termsPrivacy),
+                          onTap: () {},
+                        ),
+                        ProfileItem(
+                          icon: Icons.support_agent_rounded,
+                          title: locale.tr(AppLocales.contactUs),
+                          onTap: () {},
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.start,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 4),
-                    ProfileItem(
-                      lowOpacity: false,
-                      title: locale.tr(AppLocales.language),
-                      onTap: () => selectLangDialog(),
-                    ),
-                    const SizedBox(height: 4),
-                    ProfileItem(
-                      lowOpacity: false,
-                      title: locale.tr(AppLocales.contactUs),
-                      onTap: () {},
-                    ),
-                    const SizedBox(height: 4),
-                    ProfileItem(
-                      lowOpacity: true,
+                const SizedBox(height: 14),
+                FadeSlideIn(
+                  delay: Motion.stagger(5),
+                  child: SurfaceCard(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: ProfileItem(
+                      icon: Icons.logout_rounded,
                       title: locale.tr(AppLocales.logout),
-                      onTap: () {
-                        final UserController userController =
-                            Get.find(tag: ControllerTags.userControllerTag);
-                        userController.signOutUser();
-                      },
+                      color: p.coral,
+                      trailing: const SizedBox.shrink(),
+                      onTap: () => userController.signOutUser(),
                     ),
-                  ],
+                  ),
                 ),
               ],
-            ),
-          ),
+            );
+          },
         ),
       ),
     );

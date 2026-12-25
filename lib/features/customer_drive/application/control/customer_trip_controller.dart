@@ -11,81 +11,99 @@ import 'package:grouport/features/rating/presentation/screen/rating_screen.dart'
 class CustomerTripController extends GetxController {
   bool isPendingConfirm = false;
   bool loadingData = false;
+  int? pendingTripId;
 
   Future<void> setTripDestination({required int destinationId}) async {
     loadingData = true;
     update();
 
-    Position position = await getLocation();
+    final Position position = await getLocation();
 
-    ApiRequestsRepository apiRequestsRepository = ApiRequestsRepository();
+    final ApiRequestsRepository apiRequestsRepository = ApiRequestsRepository();
 
-    Map<String, dynamic>? response = await apiRequestsRepository.postRequest(
-      apiPath: ApiUrls.setTripDestinationLink,
-      hasListResponse: true,
-      requestBody: {
-        'latitude': position.latitude,
-        'longitude': position.longitude,
-        'destination_id': destinationId,
-      },
-    );
-
-    if (response != null && response['response'].runtimeType == List) {
-      Get.back();
-      final MapController mapController =
-          Get.find(tag: ControllerTags.mapControllerTag);
-      mapController.loadActiveTrips();
-    }
+    final Map<String, dynamic>? response = await apiRequestsRepository
+        .postRequest(
+          apiPath: ApiUrls.setTripDestinationLink,
+          hasListResponse: true,
+          requestBody: {
+            'latitude': position.latitude,
+            'longitude': position.longitude,
+            'destination_id': destinationId,
+          },
+        );
 
     loadingData = false;
     update();
+
+    if (response != null && response['response'] is List) {
+      Get.back();
+      final MapController mapController = Get.find(
+        tag: ControllerTags.mapControllerTag,
+      );
+      mapController.loadActiveTrips();
+    }
   }
 
   Future<void> sendConfirmToDriver({required int tripId}) async {
     loadingData = true;
     update();
 
-    ApiRequestsRepository apiRequestsRepository = ApiRequestsRepository();
-    Map<String, dynamic>? response = await apiRequestsRepository.postRequest(
-      apiPath: ApiUrls.sendConfirmToDriverLink,
-      hasListResponse: true,
-      requestBody: {
-        'trip_id': tripId,
-      },
-    );
+    final ApiRequestsRepository apiRequestsRepository = ApiRequestsRepository();
+    final Map<String, dynamic>? response = await apiRequestsRepository
+        .postRequest(
+          apiPath: ApiUrls.sendConfirmToDriverLink,
+          hasListResponse: true,
+          requestBody: {'trip_id': tripId},
+        );
 
-    if (response != null && response['response'].runtimeType == List) {
+    if (response != null && response['response'] is List) {
       isPendingConfirm = true;
+      pendingTripId = tripId;
     }
 
     loadingData = false;
     update();
   }
 
-  Future<void> dropFromTrip(
-      {required int tripId, required AppliedUserModel driverDetails}) async {
+  /// Gives up waiting for the driver and goes back to the destinations.
+  void cancelPending() {
+    isPendingConfirm = false;
+    pendingTripId = null;
+    update();
+    Get.back();
+    final MapController mapController = Get.find(
+      tag: ControllerTags.mapControllerTag,
+    );
+    mapController.loadDestinations();
+  }
+
+  Future<void> dropFromTrip({
+    required int tripId,
+    required AppliedUserModel driverDetails,
+  }) async {
     loadingData = true;
     update();
 
-    ApiRequestsRepository apiRequestsRepository = ApiRequestsRepository();
-    Map<String, dynamic>? response = await apiRequestsRepository.postRequest(
-      apiPath: ApiUrls.dropFromTripLink,
-      hasListResponse: true,
-      requestBody: {
-        'trip_id': tripId,
-      },
-    );
-
-    if (response != null && response['response'].runtimeType == List) {
-      Get.until((route) => route.settings.name == '/HomeScreen');
-      Get.to(
-        () => RatingScreen(
-          driverDetails: driverDetails,
-        ),
-      );
-    }
+    final ApiRequestsRepository apiRequestsRepository = ApiRequestsRepository();
+    final Map<String, dynamic>? response = await apiRequestsRepository
+        .postRequest(
+          apiPath: ApiUrls.dropFromTripLink,
+          hasListResponse: true,
+          requestBody: {'trip_id': tripId},
+        );
 
     loadingData = false;
+    isPendingConfirm = false;
+    pendingTripId = null;
     update();
+
+    if (response != null && response['response'] is List) {
+      Get.until((route) => route.settings.name == '/HomeScreen');
+      final MapController mapController = Get.find(
+        tag: ControllerTags.mapControllerTag,
+      );
+      mapController.loadDestinations();
+      Get.to(() => RatingScreen(driverDetails: driverDetails));
+    }
   }
 }

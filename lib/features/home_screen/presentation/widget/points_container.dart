@@ -1,8 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart' as locale;
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:grouport/core/constants/const_colors.dart';
 import 'package:grouport/core/constants/const_localization_keys.dart';
+import 'package:grouport/core/motion/count_up.dart';
+import 'package:grouport/core/ui.dart';
 import 'package:grouport/core/utilities/user_controller.dart';
 
 class PointsContainer extends StatelessWidget {
@@ -11,42 +10,27 @@ class PointsContainer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
     return Container(
-      width: 100.w,
-      height: 50.h,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
+        color: Colors.white.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(18),
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 5),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            Flexible(
-              flex: 2,
-              child: FittedBox(
-                child: Text(locale.tr(AppLocales.points), maxLines: 1),
-              ),
-            ),
-            Flexible(
-              flex: 3,
-              child: FittedBox(
-                child: Text(
-                  (userController.userData?.points ?? 0).toString(),
-                  style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                        color: ColorsManager.primaryBlue,
-                      ),
-                ),
-              ),
-            ),
-            Icon(
-              Icons.arrow_forward_ios,
-              color: Colors.grey,
-              size: 15.w,
-            ),
-          ],
-        ),
+      child: Row(
+        children: [
+          const Icon(Icons.toll_rounded, color: Color(0xFFFFD08A), size: 20),
+          const SizedBox(width: 8),
+          Text(
+            locale.tr(AppLocales.points),
+            style: text.titleSmall?.copyWith(color: Colors.white),
+          ),
+          const Spacer(),
+          CountUp(
+            value: userController.userData?.points ?? 0,
+            style: text.titleLarge?.copyWith(color: Colors.white),
+          ),
+        ],
       ),
     );
   }

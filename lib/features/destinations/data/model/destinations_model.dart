@@ -1,7 +1,5 @@
 class DestinationsModel {
-  DestinationsModel({
-    required this.response,
-  });
+  DestinationsModel({required this.response});
   late final List<SingleDestination> response;
 
   DestinationsModel.fromJson(Map<String, dynamic> json) {

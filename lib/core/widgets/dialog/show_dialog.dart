@@ -1,11 +1,12 @@
 import 'package:get/get.dart';
-import 'package:flutter/material.dart';
+import 'package:grouport/core/ui.dart';
 import 'package:easy_localization/easy_localization.dart' as locale;
 
 import 'app_dialog_content.dart';
+import 'soft_dialog.dart';
 
 /// general themed messages dialog used in the app
-showAppDialog(
+Future<dynamic> showAppDialog(
   String message, {
   bool canBePopped = true,
   bool optionalWidgetFirst = false,
@@ -15,29 +16,27 @@ showAppDialog(
   BuildContext? context,
   String? image,
   String? title,
+  IconData? icon,
 }) {
-  final acceptButtonTitle = acceptMessage ?? locale.tr('accept');
+  final acceptButtonTitle = acceptMessage ?? locale.tr('ok');
 
   void onPress() {
     if (acceptFunction == null) {
-      if (canBePopped) {
-        Get.back();
-      }
+      if (canBePopped) Get.back();
     } else {
       acceptFunction();
     }
   }
 
-  return Get.dialog(
-    WillPopScope(
-      onWillPop: () async {
-        return canBePopped;
-      },
+  return showSoftDialog(
+    PopScope(
+      canPop: canBePopped,
       child: AppDialogContent(
-        message: message,
+        message: locale.tr(message),
         acceptButtonTitle: acceptButtonTitle,
         title: title,
         image: image,
+        icon: icon,
         onPress: onPress,
         optionalWidget: optionalWidget,
         optionalWidgetFirst: optionalWidgetFirst,

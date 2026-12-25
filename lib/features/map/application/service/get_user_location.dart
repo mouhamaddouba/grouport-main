@@ -8,6 +8,6 @@ Future<Position> getLocation() async {
     LocationController(),
     tag: ControllerTags.mapControllerTag,
   );
-  Position position = await locationController.getUserLocation();
+  final Position position = await locationController.getUserLocation();
   return position;
 }

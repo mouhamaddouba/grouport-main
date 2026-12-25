@@ -1,41 +1,58 @@
-import 'package:flutter/material.dart';
+import 'package:grouport/core/motion/pressable.dart';
+import 'package:grouport/core/theme/app_palette.dart';
+import 'package:grouport/core/ui.dart';
 
 class ProfileItem extends StatelessWidget {
-  const ProfileItem(
-      {super.key,
-      required this.lowOpacity,
-      required this.title,
-      required this.onTap});
-  final bool lowOpacity;
+  const ProfileItem({
+    super.key,
+    required this.title,
+    required this.icon,
+    required this.onTap,
+    this.value,
+    this.color,
+    this.trailing,
+    this.showDivider = true,
+  });
   final String title;
+  final IconData icon;
   final VoidCallback onTap;
+  final String? value;
+  final Color? color;
+  final Widget? trailing;
+  final bool showDivider;
 
   @override
   Widget build(BuildContext context) {
-    return Opacity(
-      opacity: lowOpacity ? 0.40 : 1,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    color: Color(0xFF030303),
-                    fontSize: 16,
-                    fontWeight: FontWeight.w400,
-                    height: 1.50,
-                  ),
-                ),
-                const Icon(Icons.arrow_forward_ios),
-              ],
+    final p = context.palette;
+    final c = color ?? p.ink;
+    return Pressable(
+      onTap: onTap,
+      pressedScale: 0.98,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: color == null ? p.surfaceSunk : c.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: Icon(icon, size: 19, color: color ?? p.inkSoft),
             ),
-          ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                title,
+                style: context.text.titleSmall?.copyWith(color: c),
+              ),
+            ),
+            if (value != null) Text(value!, style: context.text.bodyMedium),
+            const SizedBox(width: 6),
+            trailing ??
+                Icon(Icons.chevron_right_rounded, color: p.inkMuted, size: 22),
+          ],
         ),
       ),
     );

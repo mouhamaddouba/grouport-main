@@ -1,22 +1,36 @@
+import 'package:grouport/features/auth/domain/model/login_model.dart';
+
 class AppliedUserModel {
   AppliedUserModel({
     required this.phone,
     required this.name,
+    this.id = 0,
+    this.tripVsTripRequest = 0,
+    this.rating,
+    this.car,
+    this.destination,
   });
   late final String phone;
   Destination? destination;
   late final int id;
   late final String name;
   late final int tripVsTripRequest;
+  double? rating;
+  CarInfo? car;
 
   AppliedUserModel.fromJson(Map<String, dynamic> json) {
-    id = json['id'] ?? 0;
-    phone = json['phone'];
-    destination = json['destination'] != null
-        ? Destination.fromJson(json['destination'])
+    id = (json['id'] as num?)?.toInt() ?? 0;
+    phone = '${json['phone'] ?? ''}';
+    destination = json['destination'] is Map
+        ? Destination.fromJson(Map<String, dynamic>.from(json['destination']))
         : null;
-    name = json['name'];
-    tripVsTripRequest = json['tripVsTripRequest']['id'] ?? 0;
+    name = '${json['name'] ?? ''}';
+    final request = json['tripVsTripRequest'];
+    tripVsTripRequest = request is Map
+        ? (request['id'] as num?)?.toInt() ?? 0
+        : 0;
+    rating = (json['rating'] as num?)?.toDouble();
+    car = CarInfo.fromJson(json['car']);
   }
 }
 
@@ -39,13 +53,13 @@ class Destination {
   late final int status;
 
   Destination.fromJson(Map<String, dynamic> json) {
-    updatedAt = json['updated_at'];
-    latitude = json['latitude'];
-    name = json['name'];
-    createdAt = json['created_at'];
-    id = json['id'];
-    longitude = json['longitude'];
-    status = json['status'];
+    updatedAt = '${json['updated_at'] ?? ''}';
+    latitude = '${json['latitude']}';
+    name = '${json['name'] ?? ''}';
+    createdAt = '${json['created_at'] ?? ''}';
+    id = (json['id'] as num?)?.toInt() ?? 0;
+    longitude = '${json['longitude']}';
+    status = (json['status'] as num?)?.toInt() ?? 1;
   }
 
   Map<String, dynamic> toJson() {

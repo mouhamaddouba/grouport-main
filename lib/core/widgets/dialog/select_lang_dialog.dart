@@ -1,158 +1,94 @@
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:get/get.dart';
-import 'package:flutter/material.dart';
-import '../../constants/const_locales.dart';
 import 'package:easy_localization/easy_localization.dart' as locale;
+import 'package:easy_localization/easy_localization.dart';
+import 'package:get/get.dart';
+import 'package:grouport/core/constants/const_localization_keys.dart';
+import 'package:grouport/core/motion/motion_kit.dart';
+import 'package:grouport/core/theme/app_palette.dart';
+import 'package:grouport/core/ui.dart';
+import 'package:grouport/core/widgets/bottom_sheet_handle.dart';
 
+import '../../constants/const_locales.dart';
+
+/// Language picker sheet.
 Future selectLangDialog() {
-  Locale currentLang = Get.locale ?? kEnglishLocale;
-  BuildContext context = Get.context!;
-  return Get.dialog(
-    Center(
-      child: SizedBox(
-        width: MediaQuery.of(Get.context!).size.width * 0.9,
-        child: Material(
-          borderRadius: BorderRadius.circular(12),
-          color: Theme.of(Get.context!).cardColor,
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: 20.w,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: EdgeInsets.symmetric(vertical: 20.h),
-                  child: Row(
-                    children: [
-                      Text(
-                        locale.tr('select_language'),
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                    ],
-                  ),
-                ),
+  return showSoftSheet(builder: (context) => const _LanguageSheet());
+}
 
-                /// lang dropdown button
-                Container(
-                  decoration: BoxDecoration(
-                      color: Theme.of(context).cardColor,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: Theme.of(Get.context!).hintColor,
-                      )),
-                  child: StatefulBuilder(
-                    builder: (context, setState) {
-                      return SizedBox(
-                        width: 300.w,
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 15.w,
-                            vertical: 5.h,
-                          ),
-                          child: DropdownButton<Locale>(
-                            dropdownColor: Theme.of(context).cardColor,
-                            underline: const SizedBox(
-                              height: 0,
-                            ),
-                            isExpanded: true,
-                            value: currentLang,
-                            items: [
-                              /// arabic option
-                              DropdownMenuItem(
-                                value: kArabicLocale,
-                                child: Text(
-                                  'العربية',
-                                  style: currentLang == kArabicLocale
-                                      ? Theme.of(context).textTheme.titleSmall
-                                      : Theme.of(context).textTheme.bodySmall,
-                                ),
-                              ),
+class _LanguageSheet extends StatelessWidget {
+  const _LanguageSheet();
 
-                              /// english option
-                              DropdownMenuItem(
-                                value: kEnglishLocale,
-                                child: Text(
-                                  'English',
-                                  style: currentLang == kEnglishLocale
-                                      ? Theme.of(context).textTheme.titleSmall
-                                      : Theme.of(context).textTheme.bodySmall,
-                                ),
-                              ),
+  static const _options = [
+    (kArabicLocale, 'العربية', 'Arabic'),
+    (kEnglishLocale, 'English', 'English'),
+    (kGermanLocale, 'Deutsch', 'German'),
+  ];
 
-                              /// Deutsche option
-                              DropdownMenuItem(
-                                value: kGermanLocale,
-                                child: Text(
-                                  'Deutsche',
-                                  style: currentLang == kGermanLocale
-                                      ? Theme.of(context).textTheme.titleSmall
-                                      : Theme.of(context).textTheme.bodySmall,
-                                ),
-                              ),
-                            ],
-                            onChanged: (Locale? value) {
-                              setState(() {
-                                currentLang = value ?? kEnglishLocale;
-                              });
-                            },
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-
-                /// set and cancel buttons row widget
-                Padding(
-                  padding: EdgeInsets.symmetric(
-                    vertical: 5.h,
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      TextButton(
-                        style: ButtonStyle(
-                          padding: MaterialStateProperty.all(EdgeInsets.zero),
-                        ),
-                        onPressed: () => Get.back(),
-                        child: Text(
-                          locale.tr('cancel').toUpperCase(),
-                          style:
-                              Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                        ),
-                      ),
-                      SizedBox(
-                        width: 5.w,
-                      ),
-                      TextButton(
-                        style: ButtonStyle(
-                          padding: MaterialStateProperty.all(EdgeInsets.zero),
-                        ),
-                        onPressed: () {
-                          Get.back();
-                          context.setLocale(currentLang);
-                          Get.updateLocale(currentLang);
-                        },
-                        child: Text(
-                          locale.tr('set').toUpperCase(),
-                          style:
-                              Theme.of(context).textTheme.titleMedium?.copyWith(
-                                    fontSize: 14.sp,
-                                  ),
-                        ),
-                      ),
-                    ],
-                  ),
-                )
-              ],
-            ),
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final current = context.locale.languageCode;
+    return SoftSheetBody(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            locale.tr(AppLocales.selectLanguage),
+            style: context.text.headlineMedium,
           ),
-        ),
+          const SizedBox(height: 16),
+          for (var i = 0; i < _options.length; i++)
+            FadeSlideIn(
+              delay: Motion.stagger(i),
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Pressable(
+                  onTap: () async {
+                    final l = _options[i].$1;
+                    await context.setLocale(l);
+                    await Get.updateLocale(l);
+                    Get.back();
+                  },
+                  child: AnimatedContainer(
+                    duration: Motion.base,
+                    curve: Motion.calm,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 16,
+                    ),
+                    decoration: BoxDecoration(
+                      color: current == _options[i].$1.languageCode
+                          ? p.laneSoft
+                          : p.surfaceSoft,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: current == _options[i].$1.languageCode
+                            ? p.lane.withValues(alpha: 0.4)
+                            : p.line,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Text(_options[i].$2, style: context.text.titleMedium),
+                        const Spacer(),
+                        AnimatedScale(
+                          duration: Motion.base,
+                          curve: Motion.calm,
+                          scale: current == _options[i].$1.languageCode ? 1 : 0,
+                          child: Icon(
+                            Icons.check_circle_rounded,
+                            color: p.lane,
+                            size: 22,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
-    ),
-  );
+    );
+  }
 }

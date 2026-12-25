@@ -7,7 +7,9 @@ class ActiveTripsRepository {
   Future<ActiveTripsModel?> loadActiveTrips() async {
     ApiRequestsRepository apiRequestsRepository = ApiRequestsRepository();
     Map<String, dynamic>? response = await apiRequestsRepository.getRequest(
-        apiPath: ApiUrls.getActiveTripsLink, hasListResponse: true);
+      apiPath: ApiUrls.getActiveTripsLink,
+      hasListResponse: true,
+    );
 
     if (response == null) return null;
     try {
