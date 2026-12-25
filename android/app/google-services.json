@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "492495130349",
+    "project_id": "grouport-52ba1",
+    "storage_bucket": "grouport-52ba1.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:492495130349:android:fb2dd798a766d161b946e4",
+        "android_client_info": {
+          "package_name": "com.groport.transportapp"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "492495130349-s4knrjrunke9q1rn8bid8ksqn4939316.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.groport.transportapp",
+            "certificate_hash": "14d28e548319e7c42e613c030dc12523e5276f8b"
+          }
+        },
+        {
+          "client_id": "492495130349-0teu3emf4d0vo6slfobn8ioh8r7o2b8o.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB6NSEN5ihOGZlMEi7x4AzYLUglMc-ROPY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "492495130349-0teu3emf4d0vo6slfobn8ioh8r7o2b8o.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
